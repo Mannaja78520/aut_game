@@ -37,7 +37,7 @@ class RatConfig:
 @dataclass
 class TimeConfig:
     """Computation-time rules."""
-    limit_seconds: float = 180.0   # rat dies when it uses more than this time
+    limit_seconds: float = 180.0   # rat dies when it uses more than this time (sec)
     tick_seconds: float = 0.05     # real duration of one computation time (animation pace)
 
 
