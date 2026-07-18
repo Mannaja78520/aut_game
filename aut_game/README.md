@@ -55,12 +55,21 @@ sides, and the rat never wastes a round on a side that cannot reveal a
 new cell. A typical 30x30 run is ~560 rounds where a map-knowing rat
 would walk the perfect ~300 (benchmarks in rat/ALGORITHM.md).
 
+There are TWO rats, each with its OWN algorithm file - edit one without
+touching the other. Pick with `--brain` or `RatConfig.brain`:
+
+* `cheese-locator` (rat #2, `rat/algorithm2.py`, **the default base**) -
+  pinpoints the cheese cell by triangulating smell samples and skips
+  enclosed blind spots that provably cannot hold the cheese. ~10%
+  faster and it never lost a head-to-head maze against rat #1.
+* `explorer` (rat #1, `rat/algorithm1.py`) - the plain legal explorer.
+
 All the game rules, with sources and a compliance audit, are collected
-in **[rule.md](rule.md)**. The brain is fully rule-legal: walls become
-known only by facing them, and the rat does not know the arena size (it
-learns the border by bumping like any other wall). rule.md also logs the
-exhaustive search for a better legal algorithm and why each candidate
-lost.
+in **[rule.md](rule.md)**. Both brains are fully rule-legal: walls
+become known only by facing them, and the rat does not know the arena
+size (it learns the border by bumping like any other wall). rule.md
+also logs the exhaustive search for better legal algorithms and why
+each other candidate lost.
 
 The code in `rat/rat.py` is split with hard borders so the algorithm is
 obvious: `RatMemory` (wall facts + visited), `ExplorerBrain` (the pure
@@ -88,8 +97,10 @@ aut_game/
 |  |- stage.py    generation, save/load, validation, smell distance
 |  \- maps/       saved maps (JSON)
 |- rat/           the player in its own folder
-|  |- rat.py      PART 1 memory / PART 2 brain / PART 3 body
-|  \- ALGORITHM.md  the algorithm explained for external programmers
+|  |- rat.py      PART 1 memory + PART 3 body + brain registry
+|  |- algorithm1.py  rat #1 "explorer" - this rat's algorithm only
+|  |- algorithm2.py  rat #2 "cheese-locator" (default) - independent file
+|  \- ALGORITHM.md  the algorithms explained for external programmers
 |- rule.md        every game rule + sources + compliance audit
 \- promt.md       prompt log (filled automatically by a Claude Code hook)
 ```
@@ -101,6 +112,8 @@ aut_game/
 | `python config.py`             | the active configuration                          |
 | `python stage/stage.py`        | a random maze + rule validation (`--save`/`--load`) |
 | `python rat/rat.py`            | 8x8 demo: watch the rat explore to the cheese     |
+| `python rat/algorithm1.py`     | the same maze run by rat #1 alone                 |
+| `python rat/algorithm2.py`     | the same maze run by rat #2 alone                 |
 | `python graphics.py`           | static infographic window (`--ascii` for console) |
 | `python game.py`               | full game in the console                          |
 

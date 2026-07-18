@@ -32,6 +32,13 @@ class RatConfig:
     width_cm: float = 16.0         # rat must NOT be bigger than 16 x 16 cm
     height_cm: float = 16.0
     units_per_tick: int = 1        # rat walks only 1 unit per computation time
+    # which rat to play - each has its own algorithm file:
+    #   "cheese-locator" = rat #2 (rat/algorithm2.py) - THE BASE: also
+    #                      pinpoints the cheese from smell samples and
+    #                      skips blind spots that cannot be it. Never
+    #                      lost a head-to-head maze against rat #1.
+    #   "explorer"       = rat #1 (rat/algorithm1.py), plain legal explorer
+    brain: str = "cheese-locator"
 
 
 @dataclass
@@ -83,6 +90,7 @@ def describe(cfg: GameConfig) -> str:
         f"        map: {map_mode}",
         f"        points: {points}",
         f"Rat   : {r.width_cm:g} x {r.height_cm:g} cm, walks {r.units_per_tick} unit per computation time",
+        f"        brain: {r.brain}",
         f"Time  : rat can run up to {t.limit_seconds:g} s "
         f"({t.limit_seconds / 60:g} min), one computation time = {t.tick_seconds:g} s",
         f"Trail : strong color for the last {cfg.trail.fade_steps} steps, "

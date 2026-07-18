@@ -153,19 +153,65 @@ and it stays simple to explain.
 
 ## 5. Code map
 
-| part                    | class           | talks to the maze?                  |
-|-------------------------|-----------------|-------------------------------------|
-| PART 1 memory           | `RatMemory`     | never                               |
-| PART 2 algorithm        | `ExplorerBrain` | never (only memory + smell function)|
-| PART 3 body             | `Rat`           | ONLY via `look()` (facing wall) and `stage.straight_cm` (smell) |
+| part                    | class                | file                | talks to the maze? |
+|-------------------------|----------------------|---------------------|--------------------|
+| PART 1 memory           | `RatMemory`          | `rat/rat.py`        | never              |
+| PART 2 rat #1 algorithm | `ExplorerBrain`      | `rat/algorithm1.py` | never (only memory + smell function) |
+| PART 2 rat #2 algorithm | `CheeseLocatorBrain` | `rat/algorithm2.py` | never (only memory + smell function) |
+| PART 3 body             | `Rat`                | `rat/rat.py`        | ONLY via `look()` (facing wall) and `stage.straight_cm` (smell) |
 
-Direction vocabulary shared by all parts (module level):
-`DIRS, LEFT_OF, RIGHT_OF, OPPOSITE, neighbor(), direction_of(), action_for()`.
+Each rat has its OWN algorithm file - the two files are independent, so
+editing one never changes the other. The direction vocabulary shared by
+all parts (`DIRS, LEFT_OF, RIGHT_OF, OPPOSITE, neighbor(),
+direction_of(), action_for()`) lives at the top of `rat/rat.py`, and the
+brain registry `BRAIN_FILES` (name -> file) lives there too.
 
-## 6. Swapping the algorithm
+## 6. Rat #2: `CheeseLocatorBrain` (rat/algorithm2.py - the DEFAULT base)
 
-Write any class with `decide(memory, pos, heading, smell) -> action`
-and hand it to the body:
+Everything rat #1 does, plus one extra legal power built from the nose:
+
+1. **It works out WHERE the cheese is.** The smell is an exact
+   straight-line distance and the rat knows its own coordinates, so a
+   few probes pin the cheese cell down by triangulation (even the unit
+   length falls out of the algebra - no outside constants). This is
+   thinking over data gathered while running - legal (rule.md note 2).
+2. **It skips blind spots that cannot be the cheese.** For a frontier
+   side opening into never-visited ground, flood-fill that region
+   (ignoring walls - they only make it smaller, so the check is safe).
+   If the region is small, sealed on all sides by visited cells, and
+   does not contain the cheese cell, the side is never tried: no turn,
+   no bump, no visit. The cheese cell itself can never be pruned and
+   the safety-net pass disables all pruning, so the cheese is always
+   reachable.
+
+Example (the one that inspired it): the rat has visited a full 5x5
+block except its center (12,12); the smell says the cheese is ~180 cm
+away while (12,12) would be ~45 cm. (12,12) is not the cheese and can
+lead nowhere new - skipped from every side.
+
+Measured on 60 + 60 fresh mazes: corner 520.5 vs 582.1 mean rounds,
+random tiles 768.5 vs 852.8 - about 10% faster than rat #1 and it
+never lost a single head-to-head maze (106 wins, 0 losses, 14 draws),
+because it only ever skips provably useless work.
+
+## 7. Adding or swapping an algorithm
+
+Every rat gets its own file. To add rat #3: create `rat/algorithm3.py`
+with a class exposing `name` and
+`decide(memory, pos, heading, smell) -> action`, then register it in
+`BRAIN_FILES` in `rat/rat.py`:
+
+```python
+BRAIN_FILES = {
+    "explorer": ("rat.algorithm1", "ExplorerBrain"),
+    "cheese-locator": ("rat.algorithm2", "CheeseLocatorBrain"),
+    "my-rat": ("rat.algorithm3", "MyCleverBrain"),   # new
+}
+```
+
+Select it with `python main.py --brain my-rat` (add the name to the
+`--brain` choices in main.py) or `RatConfig.brain = "my-rat"`, or hand
+an instance straight to the body:
 
 ```python
 from rat import Rat

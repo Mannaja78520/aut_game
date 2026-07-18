@@ -44,6 +44,12 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="cheese tile (default: the opposite corner)")
     p.add_argument("--random-points", action="store_true",
                    help="roll random start and cheese tiles")
+    p.add_argument("--brain", choices=("cheese-locator", "explorer"),
+                   default=cfg.rat.brain,
+                   help="rat #2 'cheese-locator' (default base: pinpoints "
+                        "the cheese from smell, skips hopeless blind spots; "
+                        "rat/algorithm2.py) or rat #1 'explorer' "
+                        "(rat/algorithm1.py)")
     return p.parse_args(argv)
 
 
@@ -58,6 +64,7 @@ def build_config(args: argparse.Namespace) -> GameConfig:
     cfg.stage.start_point = tuple(args.start) if args.start else None
     cfg.stage.finish_point = tuple(args.cheese) if args.cheese else None
     cfg.stage.random_points = args.random_points
+    cfg.rat.brain = args.brain
     cfg.time.tick_seconds = args.tick
     cfg.time.limit_seconds = args.limit
     return cfg

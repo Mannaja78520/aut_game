@@ -109,7 +109,8 @@ full method in [rat/ALGORITHM.md](rat/ALGORITHM.md):
 
 | brain | corner | random tiles | verdict |
 |-------|--------|--------------|---------|
-| **greedy + two-sided memory + new-ground policy (CURRENT)** | **577.7** | **912.1** | champion |
+| **rat #2 cheese-locator: + triangulated cheese cell + blind-spot pruning (rat/algorithm2.py)** | **-10.6%** | **-9.9%** | **champion and the DEFAULT base (2026-07-18): 106 wins / 0 losses head-to-head, fully legal (notes 2 + 5)** |
+| rat #1 greedy + two-sided memory + new-ground policy (rat/algorithm1.py) | 577.7 | 912.1 | previous champion, selectable with `--brain explorer` |
 | greedy without the new-ground policy | +11% | +9% | strictly worse |
 | A*-style planner, any smell weight <= 1 | = greedy exactly | = greedy | collapses into greedy |
 | A*-style planner, smell weight 2-3 | ~2x worse | ~15% worse | smell through walls misleads |
