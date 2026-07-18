@@ -25,10 +25,12 @@ from stage import Stage, StageValidationError
 @dataclass
 class RunReport:
     status: str            # WIN / DEAD / CLOSED
-    steps: int
+    steps: int             # cells walked (1 unit each)
+    bumps: int             # decisions that hit a wall (no move)
+    decisions: int         # steps + bumps = computation times used
     elapsed: float         # computation time used (s)
     thinking: float        # pure thinking time inside that (s)
-    backtracks: int        # times the rat had to walk back
+    backtracks: int        # walked steps in backtrack mode
 
 
 class Game:
@@ -149,7 +151,8 @@ class Game:
                 f"cheese {self.stage.finish} (rat reset)")
 
     def report(self) -> RunReport:
-        return RunReport(self.status, self.rat.steps, self.elapsed,
+        return RunReport(self.status, self.rat.steps, self.rat.bumps,
+                         self.rat.decisions, self.elapsed,
                          self.rat.thinking_time, self.rat.backtracks)
 
     # -------------------------------------------------------------- output
@@ -163,7 +166,8 @@ class Game:
               f"(fits one {self.config.stage.unit_cm:g} cm unit), "
               f"walks {self.config.rat.units_per_tick} unit per computation time")
         print("Sense : smells the cheese through the walls "
-              f"({self.rat.scent_cm:.1f} cm away)")
+              f"({self.rat.scent_cm:.1f} cm away); NO lidar - the eye sees "
+              "only the wall it is facing, so it must turn to look")
         print(f"Time  : the rat can run for {t.limit_seconds:g} s "
               f"({t.limit_seconds / 60:g} min) - longer and it dies")
         print("-" * 62)
@@ -179,10 +183,11 @@ class Game:
             print("RESULT: window closed before the end")
         optimal = len(self.stage.shortest_path(self.stage.start,
                                                self.stage.finish)) - 1
-        print(f"steps taken          : {report.steps} "
-              f"(1 unit per computation time; perfect route = {optimal})")
+        print(f"computation times    : {report.decisions} = "
+              f"{report.steps} walks + {report.bumps} bumps "
+              f"(perfect route = {optimal} walks)")
         print(f"explored / backtracks: {self.rat.explored} cells / "
-              f"{report.backtracks} walk-backs")
+              f"{report.backtracks} walk-back steps")
         print(f"computation time used: {report.elapsed:.2f} s "
               f"of {t.limit_seconds:g} s "
               f"(remaining {max(0.0, t.limit_seconds - report.elapsed):.2f} s)")

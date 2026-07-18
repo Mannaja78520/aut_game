@@ -32,6 +32,10 @@ class RatConfig:
     width_cm: float = 16.0         # rat must NOT be bigger than 16 x 16 cm
     height_cm: float = 16.0
     units_per_tick: int = 1        # rat walks only 1 unit per computation time
+    # "strict" = walls become known ONLY by facing them (rule R9, default)
+    # "smart"  = also treats the arena edge as known without bumping it
+    #            (slightly faster, bends rule R9 - see rule.md)
+    knowledge: str = "strict"
 
 
 @dataclass
@@ -83,6 +87,7 @@ def describe(cfg: GameConfig) -> str:
         f"        map: {map_mode}",
         f"        points: {points}",
         f"Rat   : {r.width_cm:g} x {r.height_cm:g} cm, walks {r.units_per_tick} unit per computation time",
+        f"        brain knowledge: {r.knowledge}",
         f"Time  : rat can run up to {t.limit_seconds:g} s "
         f"({t.limit_seconds / 60:g} min), one computation time = {t.tick_seconds:g} s",
         f"Trail : strong color for the last {cfg.trail.fade_steps} steps, "

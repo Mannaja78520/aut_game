@@ -36,20 +36,36 @@ refused and the old tiles stay.
 The same from the command line: `--save-map`, `--use-map`, `--map-file`,
 `--start X Y`, `--cheese X Y`, `--random-points`.
 
-## How the rat thinks (no map!)
+## How the rat thinks (no map, no lidar!)
 
-1. Standing in a cell it senses two things only: the openings of THIS cell
-   and the cheese smell = straight-line cm distance, through the walls.
-2. If an opening leads somewhere it has never been, it takes the one that
-   smells most like cheese.
-3. Dead end / everything around already visited? It walks back through its
-   own memory to the nearest remembered cell that still has an unexplored
-   opening - and tries again.
+Full explanation for programmers: **[rat/ALGORITHM.md](rat/ALGORITHM.md)**.
 
-So the rat genuinely explores: it runs into wrong corridors, turns around
-and remembers. Runs are longer than the perfect route (e.g. 574 steps where
-a map-knowing rat would need 406). Walls always block walking - only the
-smell passes through them.
+The rat's only senses are its nose (cheese smell = straight-line cm,
+through the walls) and ONE eye pointing straight ahead. It cannot see
+around itself: to know whether a direction has a wall it must first TURN
+to face it.
+
+Every computation time the brain returns exactly one decision -
+`forward` / `left` / `right` / `backward` - and the body executes it:
+turn there, look, then walk 1 cell if open, or BUMP (stay, remember the
+wall forever) if not. Choosing what to try is greedy by smell; dead ends
+are escaped by walking back through remembered passages (BFS over memory,
+recomputed every round - no stored plan). Walls are remembered from both
+sides, and the rat never wastes a round on a side that cannot reveal a
+new cell. A typical 30x30 run is ~560 rounds where a map-knowing rat
+would walk the perfect ~300 (benchmarks in rat/ALGORITHM.md).
+
+All the game rules, with sources and a compliance audit, are collected
+in **[rule.md](rule.md)**. The default brain is fully rule-legal
+("strict": walls become known only by facing them); `--smart-rat` also
+treats the arena edge as known without bumping it (slightly faster,
+bends rule R9).
+
+The code in `rat/rat.py` is split with hard borders so the algorithm is
+obvious: `RatMemory` (wall facts + visited), `ExplorerBrain` (the pure
+decision algorithm - it can never touch the maze), `Rat` (body: turn,
+look, walk, bump). Swap the brain with
+`Rat(cfg, unit_cm, brain=YourBrain())`.
 
 ## The colored trail
 
@@ -71,7 +87,9 @@ aut_game/
 |  |- stage.py    generation, save/load, validation, smell distance
 |  \- maps/       saved maps (JSON)
 |- rat/           the player in its own folder
-|  \- rat.py      sensing, exploring, remembering, walking back
+|  |- rat.py      PART 1 memory / PART 2 brain / PART 3 body
+|  \- ALGORITHM.md  the algorithm explained for external programmers
+|- rule.md        every game rule + sources + compliance audit
 \- promt.md       prompt log (filled automatically by a Claude Code hook)
 ```
 

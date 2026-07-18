@@ -44,6 +44,9 @@ def parse_args(argv=None) -> argparse.Namespace:
                    help="cheese tile (default: the opposite corner)")
     p.add_argument("--random-points", action="store_true",
                    help="roll random start and cheese tiles")
+    p.add_argument("--smart-rat", action="store_true",
+                   help="rat also knows the arena edge without bumping it "
+                        "(slightly faster, bends rule R9 - see rule.md)")
     return p.parse_args(argv)
 
 
@@ -58,6 +61,7 @@ def build_config(args: argparse.Namespace) -> GameConfig:
     cfg.stage.start_point = tuple(args.start) if args.start else None
     cfg.stage.finish_point = tuple(args.cheese) if args.cheese else None
     cfg.stage.random_points = args.random_points
+    cfg.rat.knowledge = "smart" if args.smart_rat else "strict"
     cfg.time.tick_seconds = args.tick
     cfg.time.limit_seconds = args.limit
     return cfg
