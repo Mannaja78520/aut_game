@@ -65,6 +65,7 @@ def hud_text(game) -> str:
         f"  limit    : {cfg.time.limit_seconds:g} s ({cfg.time.limit_seconds / 60:g} min)",
         f"  used     : {game.elapsed:.2f} s",
         f"  remaining: {remaining:.2f} s",
+        f"  thinking : {rat.thinking_time * 1000:.2f} ms (pure brain time)",
         "",
         "TRAIL",
         f"  dark = newest steps, light = older",
