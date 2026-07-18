@@ -125,16 +125,21 @@ fields, mean rounds to the cheese):
 
 | brain                                   | corner | random points |
 |-----------------------------------------|--------|---------------|
-| **greedy + new-ground policy (strict, DEFAULT)** | **562.5** | **779.6** |
-| + arena edge known ("smart" mode, opt-in) | 560.1  | 756.1        |
+| **greedy + new-ground policy (DEFAULT)** | **562.5** | **779.6** |
 | greedy without the new-ground policy    | 627.8  | 854.9         |
 | A*-style planner, smell weight w<=1     | = greedy exactly | = greedy |
 | A*-style planner, w=2..3                | 1197-1229 | 1017-1047  |
+| manhattan instead of straight-line smell | 557.7 | 919.1 (rejected) |
+| bump-risk penalties / adaptive risk     | no effect* | no effect*  |
+| forward-momentum bonus beyond ties      | noise  | noise         |
+
+*Risk penalties can never fire: look and walk are fused in one round, so
+a "known-open door to unvisited ground" never exists to compare against.
 
 NOTE: the rule audit in ../rule.md ruled the new-ground policy LEGAL
-(choosing not to look claims no knowledge), so it is always on. Knowing
-the arena edge without bumping it still bends rule R9, so it stays
-behind the opt-in `--smart-rat` mode.
+(choosing not to look claims no knowledge), so it is always on. The
+former "smart" mode (arena edge known without bumping) was REMOVED:
+the rat can spawn anywhere and has no legal way to know the field size.
 
 * the two inference rules cut rounds ~11% and bumps ~25-29% for free;
 * a full A*-style "score every remembered option by walk-cost + smell"

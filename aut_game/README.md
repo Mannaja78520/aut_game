@@ -56,10 +56,11 @@ new cell. A typical 30x30 run is ~560 rounds where a map-knowing rat
 would walk the perfect ~300 (benchmarks in rat/ALGORITHM.md).
 
 All the game rules, with sources and a compliance audit, are collected
-in **[rule.md](rule.md)**. The default brain is fully rule-legal
-("strict": walls become known only by facing them); `--smart-rat` also
-treats the arena edge as known without bumping it (slightly faster,
-bends rule R9).
+in **[rule.md](rule.md)**. The brain is fully rule-legal: walls become
+known only by facing them, and the rat does not know the arena size (it
+learns the border by bumping like any other wall). rule.md also logs the
+exhaustive search for a better legal algorithm and why each candidate
+lost.
 
 The code in `rat/rat.py` is split with hard borders so the algorithm is
 obvious: `RatMemory` (wall facts + visited), `ExplorerBrain` (the pure

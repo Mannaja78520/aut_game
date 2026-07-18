@@ -143,18 +143,16 @@ class ExplorerBrain:
 
     THE ALGORITHM, step by step (see rat/ALGORITHM.md for the full story):
 
-      0. PRUNING before choosing.
-           * NEW-GROUND POLICY (always on, fully legal): skip an UNKNOWN
-             side that points at an already-visited cell. Trying it can
-             never reveal a new cell - a wall costs a bump, an opening
-             only re-enters known ground - so the rat CHOOSES not to
-             look. No knowledge is claimed (the side stays UNKNOWN in
-             memory), and rule R9 only limits knowing, not choosing.
-             Safety net: if nothing can reveal new ground, those sides
-             are then really faced.
-           * "smart" mode ONLY (bends rule R9, see ../rule.md): also skip
-             directions leaving the arena - that treats the field size
-             as known without ever bumping the border.
+      0. NEW-GROUND POLICY (always on, fully legal): skip an UNKNOWN
+         side that points at an already-visited cell. Trying it can
+         never reveal a new cell - a wall costs a bump, an opening
+         only re-enters known ground - so the rat CHOOSES not to
+         look. No knowledge is claimed (the side stays UNKNOWN in
+         memory), and rule R9 only limits knowing, not choosing.
+         Safety net: if nothing can reveal new ground, those sides
+         are then really faced. (The rat does NOT know the arena
+         size - it can spawn anywhere - so border sides are learned
+         by bumping like any other wall.)
 
       1. EXPLORE. List this cell's frontier directions =
              UNKNOWN  (never faced -> maybe a corridor, maybe a wall)
@@ -183,11 +181,8 @@ class ExplorerBrain:
     # how expensive a relative action feels; used ONLY to break smell ties
     TURN_COST = {"forward": 0, "left": 1, "right": 1, "backward": 2}
 
-    def __init__(self, knowledge: str = "strict"):
-        if knowledge not in ("strict", "smart"):
-            raise RatError(f"unknown knowledge level {knowledge!r}")
+    def __init__(self):
         self.mode = "explore"      # "explore" / "backtrack" / "done" (for the HUD)
-        self.knowledge = knowledge
         # Always-on LEGAL policy (rule.md, interpretation note 5): never
         # spend a round on a side that cannot reveal a NEW cell - an
         # UNKNOWN side toward an already-visited cell is skipped. This
@@ -196,10 +191,6 @@ class ExplorerBrain:
         # breaks no rule, and a safety net still tries those sides when
         # nothing else is left.
         self.new_ground_first = True
-        # "smart" bends rule R9 (see ../rule.md): it also treats the arena
-        # edge as a wall without ever bumping it. "strict" (default) not.
-        self.use_bounds = knowledge == "smart"
-        self.bounds: tuple[int, int] | None = None  # arena size, set by the body
 
     # ----------------------------------------------------- option pruning
     def _options(self, memory: RatMemory, cell: Cell,
@@ -210,14 +201,13 @@ class ExplorerBrain:
           UNKNOWN side toward an already-visited cell - trying it can not
           reveal a new cell whatever the outcome, so the rat chooses not
           to look. No knowledge is claimed: the side stays UNKNOWN.
-        * smart mode only: skip directions leaving the arena
-          (self.bounds is set only when the brain asked for it)."""
+
+        The rat does NOT know the arena size (it can spawn anywhere), so
+        sides pointing outside the field are tried like any other and
+        learned as walls by bumping - rule R9 leaves no shortcut here."""
         out = []
         for d in DIRS:
             n = neighbor(cell, d)
-            if self.bounds is not None and not (
-                    0 <= n[0] < self.bounds[0] and 0 <= n[1] < self.bounds[1]):
-                continue
             state = memory.wall_state(cell, d)
             if state == OPEN and n not in memory.visited:
                 out.append(d)
@@ -322,7 +312,7 @@ class Rat:
                 f"rat {self.cfg.width_cm:g} x {self.cfg.height_cm:g} cm is bigger "
                 f"than one {unit_cm:g} cm unit - not allowed"
             )
-        self.brain = brain or ExplorerBrain(self.cfg.knowledge)
+        self.brain = brain or ExplorerBrain()
         self.memory = RatMemory()
         self.pos: Cell = (0, 0)
         self.heading = "E"
@@ -363,10 +353,6 @@ class Rat:
         """One computation time. Returns the decision that was executed."""
         for _ in range(self.cfg.units_per_tick):
             self.sense(stage, goal)
-            if (getattr(self.brain, "use_bounds", False)
-                    and getattr(self.brain, "bounds", None) is None):
-                # smart mode only: the brain asked to know the arena size
-                self.brain.bounds = (stage.width, stage.height)
 
             t0 = time.perf_counter()
             smell = lambda cell: stage.straight_cm(cell, goal)  # nose geometry

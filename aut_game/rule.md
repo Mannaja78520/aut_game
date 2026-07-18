@@ -96,27 +96,37 @@ border, so treating the edge as known remains an R9 bend.
 
 * `strict` (DEFAULT) - fully rule-legal: greedy by smell + tie-breaks
   + the new-ground policy. Walls become KNOWN only by facing.
-* `smart` (opt-in: `python main.py --smart-rat`, or
-  `RatConfig.knowledge = "smart"`) - additionally knows the arena edge
-  without bumping it. Small extra gain, bends R9.
+* `smart` - additionally knew the arena edge without bumping it.
+  **REMOVED on 2026-07-18**: the player confirmed the rat cannot know
+  the field size ("it does not know where it will spawn"), so this
+  deduction has no legal basis. Only the legal brain remains.
 
-## Best known algorithm per knowledge level
+## Best known algorithm (exhaustive legal search, 2026-07-18)
 
-Measured over the same 80 mazes (40 corner-to-corner, 40 random tiles),
-mean rounds to the cheese - full method in [rat/ALGORITHM.md](rat/ALGORITHM.md):
+Everything below was measured on identical maze sets (up to 100
+corner-to-corner + 100 random-tile fields), mean rounds to the cheese -
+full method in [rat/ALGORITHM.md](rat/ALGORITHM.md):
 
-| brain | corner | random tiles | legal? |
-|-------|--------|--------------|--------|
-| **greedy + new-ground policy (strict, DEFAULT)** | **562.5** | **779.6** | yes |
-| + arena edge known (smart) | 560.1 | 756.1 | bends R9 |
-| greedy without the new-ground policy (old) | 627.8 | 854.9 | yes, ~11% slower |
-| A*-style planner, any smell weight <= 1 | = greedy exactly | = greedy | yes |
-| A*-style planner, smell weight 2-3 | 1197+ | 1017+ | yes, but far worse |
+| brain | corner | random tiles | verdict |
+|-------|--------|--------------|---------|
+| **greedy + two-sided memory + new-ground policy (CURRENT)** | **577.7** | **912.1** | champion |
+| greedy without the new-ground policy | +11% | +9% | strictly worse |
+| A*-style planner, any smell weight <= 1 | = greedy exactly | = greedy | collapses into greedy |
+| A*-style planner, smell weight 2-3 | ~2x worse | ~15% worse | smell through walls misleads |
+| manhattan distance instead of straight-line | -1% | **+18%** | inconsistent, rejected |
+| bump-risk penalty on unknown sides (0.25-1 unit, incl. adaptive) | +-0% | +-0% | structurally inert* |
+| forward-momentum bonus beyond ties (2-16 cm) | -0.3% | -1.5% | ~50/50 head-to-head = noise |
+| arena edge assumed known | -0.4% | -3% | ILLEGAL (removed) |
 
-Why nothing legal is known to beat the current default: the smell
+*Risk penalties can never fire: looking and walking are fused in one
+round, so the rat never holds a "known-open door to unvisited ground" to
+compare an unknown side against.
+
+Why the champion is likely the legal optimum in practice: the smell
 changes by at most 1 unit per step, so "walk-cost + smell" planning
-provably collapses into the same choices as greedy; trusting the smell
-harder is poison because it passes through walls; two-sided wall memory
-and the new-ground policy already extract everything a run reveals. The
-only untapped lever is probabilistic guessing about maze structure -
-allowed, but measured variants did not beat greedy consistently.
+provably collapses into greedy; the smell passes through walls, so
+weighting it harder always backfires; two-sided memory plus the
+new-ground policy already extract every fact and every useful *choice* a
+run can give. The only lever left is probabilistic guessing about maze
+structure, and every guessing variant measured to date is either inert,
+inconsistent between field layouts, or statistical noise.

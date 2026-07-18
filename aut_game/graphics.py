@@ -51,7 +51,6 @@ def hud_text(game) -> str:
         "RAT (no map, no lidar - eye sees only straight ahead)",
         f"  size     : {rat.size_text()}  (fits 1 unit)",
         f"  speed    : {cfg.rat.units_per_tick} unit / computation time",
-        f"  brain    : {getattr(rat.brain, 'knowledge', 'custom')} knowledge",
         "  decision : forward / left / right / backward",
         f"  position : {rat.pos} = ({x_cm:g}, {y_cm:g}) cm",
         f"  heading  : {rat.heading} {rat.ARROW[rat.heading]}",
