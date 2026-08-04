@@ -174,3 +174,99 @@ make your last work until finish
 ## 2026-07-18 22:54:09
 
 เอาเหมือนเดิมทั้งหมดแต่ทำโชว์ pure thinking เพิ่มด้วยให้หน่อยใน time game
+
+## 2026-07-30 21:07:34
+
+make autgame have 2 folder 1 is before integral to this file 
+"E:\271401\micromouse.py"
+the folder 2 is integral by use only this file to run all of the program include algorithm
+
+inside this
+
+# =====================================================================
+# 🎯 ส่วนที่นักศึกษาต้องนำไปออกแบบ Logic (Student Workspace)
+# =====================================================================
+class StudentMouseAlgorithm:
+    def __init__(self, mode="manual"):
+        """
+        นักศึกษาสามารถสร้างตัวแปรสำหรับเก็บ Memory/State ของหนูในนี้ได้
+        """
+        self.mode = (mode or "manual").lower()
+        if self.mode not in {"manual", "random"}:
+            self.mode = "manual"
+        self.last_distance = None
+        self.last_action = None
+        self._control_hint_shown = False
+
+    def _read_key(self):
+        print("[⌨️ กด W/A/S/D เพื่อเดิน หรือ q เพื่อออก]", flush=True)
+        if sys.stdin.isatty() and termios is not None and tty is not None:
+            fd = sys.stdin.fileno()
+            old_settings = termios.tcgetattr(fd)
+            try:
+                tty.setcbreak(fd)
+                while True:
+                    if select.select([sys.stdin], [], [], 0.2)[0]:
+                        ch = sys.stdin.read(1).lower()
+                        if ch in {'w', 'a', 's', 'd'}:
+                            return ch
+                        if ch in {'q', '\x03'}:
+                            raise KeyboardInterrupt
+            finally:
+                termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+
+        while True:
+            text = input("คำสั่ง: ").strip().lower()
+            if text in {'w', 'a', 's', 'd'}:
+                return text
+            if text in {'q', 'quit', 'exit'}:
+                raise KeyboardInterrupt
+
+    def _map_key_to_action(self, key):
+        if key == 'w':
+            return 'UP'
+        if key == 's':
+            return 'DOWN'
+        if key == 'a':
+            return 'LEFT'
+        if key == 'd':
+            return 'RIGHT'
+        if key == 'q':
+            raise KeyboardInterrupt
+        return None
+
+    def control_function(self, distance_to_cheese, was_collision):
+        """
+        ฟังค์ชั่นควบคุมการเคลื่อนที่ของหนู (เรียกใช้ทีละ 1 stage/ก้าว)
+        
+        📥 INPUTS:
+          1. distance_to_cheese (float) : ระยะห่างจากชีสในหน่วยเซนติเมตร
+          2. was_collision (bool)       : สถานะว่าก้าวที่แล้วเดินชนกำแพงหรือไม่ (True/False)
+          
+        📤 OUTPUT:
+          - Return สตริงคำสั่งทิศทาง: 'UP', 'DOWN', 'LEFT', หรือ 'RIGHT' เท่านั้น
+        """
+        if not self._control_hint_shown:
+            if self.mode == "random":
+                print("[🎲 โหมด Random Control]", flush=True)
+            else:
+                print("[⌨️ โหมด Manual Control: ใช้ W/A/S/D]", flush=True)
+            self._control_hint_shown = True
+
+        self.last_distance = distance_to_cheese
+        if self.mode == "random":
+            action = random.choice(['UP', 'DOWN', 'LEFT', 'RIGHT'])
+            self.last_action = action
+            return action
+
+        while True:
+            key = self._read_key()
+            action = self._map_key_to_action(key)
+            if action is not None:
+                self.last_action = action
+                return action
+
+
+do not edit other code edit only inside this
+
+by to use in this code need to use W, A, S, D to move only
